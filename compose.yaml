@@ -1,0 +1,57 @@
+name: botvane-go
+
+services:
+  tgfake:
+    image: ghcr.io/evilfreelancer/tgfake:1.4.0
+    command: ["--addr", "0.0.0.0:18790", "--inline"]
+    ports:
+      - "127.0.0.1:${TGFAKE_PORT:-18790}:18790"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:18790/sim/state"]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+
+  demo-bot:
+    profiles: ["demo"]
+    build:
+      context: .
+      target: demo-bot
+    environment:
+      TGFAKE_URL: http://tgfake:18790
+    depends_on:
+      tgfake:
+        condition: service_healthy
+
+  botvane:
+    profiles: ["cli"]
+    build:
+      context: .
+      target: botvane-headless
+    user: "${BOTVANE_USER:-${BOTVANE_GUI_USER:-1000:1000}}"
+    environment:
+      TGFAKE_URL: http://tgfake:18790
+    volumes:
+      - ./reports:/reports
+      - ./scenarios:/scenarios:ro
+    depends_on:
+      tgfake:
+        condition: service_healthy
+
+  gui:
+    profiles: ["gui"]
+    build:
+      context: .
+      target: botvane
+    command: ["gui", "-dir", "/scenarios", "-listen", "0.0.0.0:8080"]
+    user: "${BOTVANE_USER:-${BOTVANE_GUI_USER:-1000:1000}}"
+    environment:
+      TGFAKE_URL: http://tgfake:18790
+    ports:
+      - "127.0.0.1:${BOTVANE_GUI_PORT:-8080}:8080"
+    volumes:
+      - ./reports:/reports
+      - ./scenarios:/scenarios
+    depends_on:
+      tgfake:
+        condition: service_healthy

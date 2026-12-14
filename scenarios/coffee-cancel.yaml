@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../schema/scenario-v2.schema.json
+schema_version: 2
+name: Кофейня · отмена
+description: Отменяем заказ в корзине и открываем меню заново. Проверяем, что старая кнопка подтверждения исчезла.
+chat_id: 4251
+timeout_seconds: 10
+steps:
+  - {id: order, type: send_message, text: /coffee}
+  - {id: menu, type: wait_call, method: sendMessage, save_as: drinks}
+  - id: choices
+    type: assert
+    assertion: {kind: button_text, call_ref: drinks, expected: "☕ Капучино"}
+  - id: choose
+    type: click_button
+    message_ref: drinks
+    selector: {text: "☕ Капучино"}
+  - {id: selection, type: wait_call, method: answerCallbackQuery, params: {text: Капучино}}
+  - {id: preview, type: wait_call, method: editMessageText, save_as: cart}
+  - id: size
+    type: assert
+    assertion: {kind: text_contains, call_ref: cart, expected: Капучино · 300 мл}
+  - id: cancel
+    type: click_button
+    message_ref: cart
+    selector: {text: Отменить заказ}
+  - {id: cancelled, type: wait_call, method: answerCallbackQuery, params: {text: Заказ отменён}}
+  - {id: closed, type: wait_call, method: editMessageText}
+  - id: restart_hint
+    type: assert
+    assertion: {kind: text_equals, expected: "Заказ отменён. Чтобы начать заново, отправьте /coffee."}
+  - {id: reopen, type: send_message, text: /coffee}
+  - {id: fresh, type: wait_call, method: sendMessage, save_as: fresh}
+  - id: clean
+    type: assert
+    assertion: {kind: button_absent, call_ref: fresh, expected: "✅ Подтвердить"}

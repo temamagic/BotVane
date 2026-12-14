@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BotVane · Покрытие кода</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/coverage.css">
+  <script defer src="/coverage.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="mast-inner">
+      <span class="brand"><span class="brand-mark" aria-hidden="true"></span>BotVane</span>
+      <a class="coverage-link" href="/">← Сценарии</a>
+    </div>
+  </header>
+  <main>
+    <div class="heading"><h1>Покрытие кода</h1><button id="refresh" class="button secondary">Обновить</button></div>
+    <p class="muted" id="status" role="status">Загружаем прогоны…</p>
+    <div id="report" hidden>
+      <div class="selectors">
+        <label>Прогон<select id="run"></select></label>
+        <label>Сравнить с<select id="base"></select></label>
+        <label>Раздел<select id="area"></select></label>
+      </div>
+      <div id="metrics"></div>
+      <div class="panel">
+        <div class="filters">
+          <div class="view-switch" role="group" aria-label="Группировка">
+            <button data-tab="handlers" aria-pressed="true">Обработчики</button>
+            <button data-tab="files" aria-pressed="false">Файлы</button>
+            <button data-tab="functions" aria-pressed="false">Функции</button>
+          </div>
+          <select id="filter" aria-label="Статус покрытия"></select>
+          <input id="find" type="search" aria-label="Поиск" placeholder="Файл, функция, сценарий">
+        </div>
+        <p id="count" class="muted"></p>
+        <div id="rows"></div>
+        <button id="more" class="button secondary" hidden>Показать ещё</button>
+      </div>
+      <p class="muted note">В расчёт входят все файлы, выбранные адаптером, и выполнение кода во время шагов, включая неуспешные сценарии. Запуск приложения исключён. Вызов функции сам по себе не подтверждает корректность результата.</p>
+    </div>
+  </main>
+</body>
+</html>

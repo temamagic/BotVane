@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BotVane · Сценарии</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/builder.css">
+  <link rel="stylesheet" href="/chat.css">
+  <script src="/vendor/yaml.js" defer></script>
+  <script src="/builder.js" defer></script>
+  <script src="/chat.js" defer></script>
+  <script src="/history.js" defer></script>
+  <script src="/indent.js" defer></script>
+  <script src="/editor.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="mast-inner">
+      <span class="brand"><span class="brand-mark" aria-hidden="true"></span>BotVane</span>
+      <a class="coverage-link" href="/coverage" target="_blank" rel="noopener">Покрытие ↗</a>
+    </div>
+  </header>
+  <main class="workspace">
+    <nav class="mobile-nav" aria-label="Разделы"><a href="#scenario-library">Сценарии</a><a href="#editor-heading">Редактор</a><a href="#chat-panel">Чат</a></nav>
+    <nav id="scenario-library" class="panel file-nav" aria-labelledby="library-heading">
+      <h1 id="library-heading">Сценарии</h1>
+      <button id="run-suite" type="button" class="button primary" title="Запускает сохранённые YAML-файлы из каталога" disabled>Запустить все сценарии</button>
+      <button id="new" type="button" class="button secondary"><span aria-hidden="true">＋</span> Новый сценарий</button>
+      <label class="file-search">Поиск сценариев
+        <input id="file-search" type="search" placeholder="Имя, файл или описание">
+      </label>
+      <p id="file-list-status" class="muted" role="status" hidden></p>
+      <ul id="file-list" class="file-list" aria-label="Файлы сценариев"></ul>
+    </nav>
+    <div class="content">
+      <section class="panel editor" aria-labelledby="editor-heading">
+        <div class="editor-header">
+          <div class="editor-title">
+            <h2 id="editor-heading">Сценарий</h2>
+            <p id="current-file" class="muted" hidden></p>
+          </div>
+          <div class="actions">
+            <button type="button" id="save" class="button secondary" disabled>Сохранить</button>
+            <button type="button" id="validate" class="button secondary" disabled>Проверить YAML</button>
+            <button type="button" id="run-manual" class="button secondary" disabled>Запустить по шагам</button>
+            <button type="button" id="run" class="button primary" disabled><span class="play-icon" aria-hidden="true"></span> Запустить</button>
+          </div>
+        </div>
+        <section id="manual-run" class="manual-run" aria-labelledby="manual-title" hidden>
+          <div class="manual-header">
+            <h3 id="manual-title">Пошаговый запуск</h3>
+            <p id="manual-progress" class="muted" aria-live="polite"></p>
+          </div>
+          <ol id="manual-steps" class="manual-steps" aria-label="Ход выполнения" tabindex="0"></ol>
+          <div id="manual-actions" class="actions">
+            <button id="manual-next" class="button primary" type="button">Выполнить шаг</button>
+            <button id="manual-remaining" class="button secondary" type="button">Выполнить оставшиеся</button>
+            <button id="manual-stop" class="button secondary" type="button">Остановить</button>
+          </div>
+        </section>
+        <div id="empty" class="empty"><p>Откройте сценарий из списка или создайте новый.</p></div>
+        <div id="document" class="document" hidden>
+          <label id="name-row" class="name-row" hidden>Имя файла
+            <input id="filename" placeholder="example.yaml" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="view-switch" role="group" aria-label="Вид сценария">
+            <button id="mode-editor" type="button" aria-controls="builder-fields" aria-pressed="true">Редактор</button>
+            <button id="mode-code" type="button" aria-controls="yaml" aria-pressed="false">Код</button>
+            <button id="mode-describe" type="button" aria-controls="scenario-narrative" aria-pressed="false">По шагам</button>
+            <button id="mode-history" type="button" aria-controls="history" aria-pressed="false">История</button>
+          </div>
+          <fieldset id="builder-fields" aria-label="Настройки и шаги сценария"><div id="builder"></div></fieldset>
+          <p class="muted" id="code-keys" hidden>Tab — отступ, Shift+Tab — убрать отступ, Esc — выйти из поля.</p>
+          <textarea id="yaml" aria-describedby="code-keys" aria-label="Текст сценария YAML" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" hidden></textarea>
+          <pre id="scenario-narrative" class="narrative" aria-label="План сценария" tabindex="0" hidden></pre>
+          <section id="history" aria-labelledby="history-title" hidden>
+            <div class="report-header">
+              <h2 id="history-title">История прогонов</h2>
+              <button type="button" id="history-refresh" class="button secondary">Обновить</button>
+            </div>
+            <p class="notice" role="status" id="history-status"></p>
+            <div id="history-list" hidden>
+              <div class="history-scroll">
+                <table class="history-table" aria-label="Сохранённые прогоны">
+                  <thead><tr><th>Время</th><th>Результат</th><th>Базовый</th><th>Текущий</th><th>Отчёт</th></tr></thead>
+                  <tbody id="history-rows"></tbody>
+                </table>
+              </div>
+              <button type="button" id="history-compare" class="button primary" disabled>Сравнить прогоны</button>
+            </div>
+            <div id="history-result" tabindex="-1" hidden></div>
+          </section>
+        </div>
+        <p id="editor-status" class="notice" role="status" aria-live="polite"></p>
+        <button id="reload-scenario" type="button" class="button secondary" hidden>Открыть файл заново</button>
+      </section>
+      <nav id="results-nav" class="view-switch results-nav" aria-label="Результаты прогонов" hidden>
+        <button id="results-single" type="button" aria-controls="report" aria-pressed="false" disabled>Сценарий</button>
+        <button id="results-suite" type="button" aria-controls="suite-report" aria-pressed="false" disabled>Все сценарии</button>
+      </nav>
+      <section id="suite-report" class="panel suite-report" aria-labelledby="suite-title" hidden>
+        <div class="report-header">
+          <h2 id="suite-title" tabindex="-1">Результаты всех сценариев</h2>
+          <p id="suite-status" class="muted" role="status"></p>
+        </div>
+        <ol id="suite-results" class="suite-results" aria-label="Результаты по сценариям"></ol>
+      </section>
+      <section id="report" class="panel report" aria-labelledby="report-heading" hidden>
+        <div class="report-header">
+          <h2 id="report-heading" tabindex="-1">Результат запуска</h2>
+          <span id="report-status" class="badge"></span>
+        </div>
+        <p id="report-error" class="notice error" hidden></p>
+        <ol id="step-list" class="manual-steps report-steps" aria-label="Шаги сценария"></ol>
+        <p id="report-artifact" class="muted report-artifact" hidden>Отчёт сохранён в <code id="report-path"></code></p>
+        <p id="report-save-error" class="notice error" role="status" hidden></p>
+        <div class="actions report-actions">
+          <a id="report-download" class="button secondary" download hidden>Скачать JSON</a>
+          <a id="report-download-text" class="button secondary" download>Скачать текст</a>
+        </div>
+        <details class="raw report-text">
+          <summary>Текстовый отчёт</summary>
+          <pre id="report-narrative" class="narrative" tabindex="0" aria-label="Текстовый отчёт"></pre>
+        </details>
+      </section>
+    </div>
+    <aside id="chat-panel" aria-label="Чат с ботом"></aside>
+  </main>
+</body>
+</html>

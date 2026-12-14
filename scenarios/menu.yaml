@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../schema/scenario-v2.schema.json
+schema_version: 2
+name: Demo menu
+description: Проверяет /start, нажатие inline-кнопки и обновление сообщения.
+timeout_seconds: 10
+steps:
+  - id: start
+    type: send_message
+    text: /start
+
+  - id: typing
+    type: wait_call
+    method: sendChatAction
+    params:
+      action: typing
+
+  - id: menu
+    type: wait_call
+    method: sendMessage
+    save_as: opening_menu
+
+  - id: menu_text
+    type: assert
+    assertion:
+      kind: text_equals
+      call_ref: opening_menu
+      expected: Choose an option
+
+  - id: confirm
+    type: click_button
+    message_ref: opening_menu
+    selector:
+      callback_data: "menu:confirm"
+
+  - id: callback
+    type: wait_call
+    method: answerCallbackQuery
+    save_as: confirmation
+
+  - id: callback_text
+    type: assert
+    assertion:
+      kind: params_match
+      call_ref: confirmation
+      expected:
+        text: Confirmed
+
+  - id: callback_response
+    type: assert
+    assertion:
+      kind: response_equals
+      call_ref: confirmation
+      expected:
+        ok: true
+        result: true
+
+  - id: edit
+    type: wait_call
+    method: editMessageText
+
+  - id: edit_text
+    type: assert
+    assertion:
+      kind: text_equals
+      expected: Selection confirmed

@@ -1,0 +1,96 @@
+name: BotVane
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+      - run: go mod verify
+      - run: go mod tidy -diff
+      - run: go vet ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+      - run: go test -tags headless ./cmd/botvane
+      - name: Check CLI dependency boundary
+        run: |
+          go list -tags headless -deps ./cmd/botvane > "$RUNNER_TEMP/botvane-deps.txt"
+          if grep -Fxq 'botvane/internal/web' "$RUNNER_TEMP/botvane-deps.txt"; then exit 1; fi
+      - run: go test -race ./...
+      - name: Install the tgfake release pinned in Compose
+        run: |
+          version=$(docker compose config --format json | jq -er '.services.tgfake.image | split(":")[-1]')
+          go install "github.com/EvilFreelancer/tgfake/cmd/tgfake@v${version}"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --prefix scripts/ui
+      - run: npx --no-install playwright install --with-deps chromium
+        working-directory: scripts/ui
+      - run: bash scripts/e2e.sh
+        env:
+          BOTVANE_UI_SMOKE: 1
+          BOTVANE_REPORT: menu-result.json
+          BOTVANE_REPORTS_DIR: workflow-reports
+          BOTVANE_EXPORT_DIR: workflow-reports/summary
+      - name: Smoke-test the Docker image
+        run: |
+          docker build --target botvane -t botvane:test .
+          docker run --rm botvane:test validate /scenarios/coffee-order.yaml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: botvane-report
+          path: |
+            menu-result.json
+            workflow-reports/
+          if-no-files-found: ignore
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && github.repository == 'temamagic/BotVane' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    concurrency: ghcr-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ghcr.io/temamagic/botvane
+          flavor: latest=false
+          tags: |
+            type=sha,format=long
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: image
+        with:
+          context: .
+          target: botvane
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+      - name: Record the immutable image reference
+        run: echo '`ghcr.io/temamagic/botvane@${{ steps.image.outputs.digest }}`' >> "$GITHUB_STEP_SUMMARY"

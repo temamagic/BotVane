@@ -1,0 +1,13 @@
+/bin/
+/reports/
+.DS_Store
+
+/scripts/ui/node_modules/
+/.ruff_cache/
+/workflow-reports/
+/menu-result.json
+.env
+.env.*
+*.log
+*.key
+*.pem

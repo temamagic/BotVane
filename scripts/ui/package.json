@@ -1,0 +1,5 @@
+{
+  "name": "botvane-ui-smoke",
+  "private": true,
+  "devDependencies": { "playwright": "1.65.1" }
+}

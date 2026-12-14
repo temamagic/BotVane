@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../schema/scenario-v2.schema.json
+schema_version: 2
+name: Кофейня · смена напитка
+description: Возвращаемся из корзины в меню, меняем капучино на латте и проверяем состав итогового заказа.
+chat_id: 4252
+timeout_seconds: 10
+steps:
+  - {id: order, type: send_message, text: /coffee}
+  - {id: menu, type: wait_call, method: sendMessage, save_as: drinks}
+  - id: choices
+    type: assert
+    assertion: {kind: button_text, call_ref: drinks, expected: "☕ Капучино"}
+  - id: choose
+    type: click_button
+    message_ref: drinks
+    selector: {text: "☕ Капучино"}
+  - {id: selection, type: wait_call, method: answerCallbackQuery, params: {text: Капучино}}
+  - {id: preview, type: wait_call, method: editMessageText, save_as: cart}
+  - id: size
+    type: assert
+    assertion: {kind: text_contains, call_ref: cart, expected: Капучино · 300 мл}
+  - id: back
+    type: click_button
+    message_ref: cart
+    selector: {callback_data: "coffee:back"}
+  - {id: restored, type: wait_call, method: editMessageText, save_as: choices}
+  - id: switch
+    type: click_button
+    message_ref: choices
+    selector: {text: "🥛 Латте"}
+  - {id: latte, type: wait_call, method: editMessageText, save_as: new_cart}
+  - id: confirm
+    type: click_button
+    message_ref: new_cart
+    selector: {callback_data: "coffee:latte:confirm"}
+  - {id: receipt, type: wait_call, method: editMessageText}
+  - id: check
+    type: assert
+    assertion:
+      kind: text_equals
+      expected: "✅ <b>Заказ принят</b>\n\nЛатте · 300 мл\nЗаберите на стойке через 5 минут."

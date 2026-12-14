@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../schema/scenario-v2.schema.json
+schema_version: 2
+name: Кофейня · заказ
+description: Заказываем капучино, сверяем объём и проверяем подтверждение в сообщении и во всплывающем ответе.
+chat_id: 4250
+timeout_seconds: 10
+steps:
+  - {id: order, type: send_message, text: /coffee}
+  - {id: menu, type: wait_call, method: sendMessage, save_as: drinks}
+  - id: choices
+    type: assert
+    assertion: {kind: button_text, call_ref: drinks, expected: "☕ Капучино"}
+  - id: choose
+    type: click_button
+    message_ref: drinks
+    selector: {text: "☕ Капучино"}
+  - {id: selection, type: wait_call, method: answerCallbackQuery, params: {text: Капучино}}
+  - {id: preview, type: wait_call, method: editMessageText, save_as: cart}
+  - id: size
+    type: assert
+    assertion: {kind: text_contains, call_ref: cart, expected: Капучино · 300 мл}
+  - id: confirm
+    type: click_button
+    message_ref: cart
+    selector: {text: "✅ Подтвердить"}
+  - {id: accepted, type: wait_call, method: answerCallbackQuery, params: {text: Заказ принят}}
+  - {id: receipt, type: wait_call, method: editMessageText, save_as: receipt}
+  - id: drink
+    type: assert
+    assertion: {kind: text_contains, call_ref: receipt, expected: Капучино · 300 мл}
+  - id: pickup
+    type: assert
+    assertion: {kind: text_contains, call_ref: receipt, expected: Заберите на стойке через 5 минут.}

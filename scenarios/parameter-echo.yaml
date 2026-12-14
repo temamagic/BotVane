@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../schema/scenario-v2.schema.json
+schema_version: 2
+name: Эхо с параметрами
+description: Проверяем, что /echo возвращает номер заказа целиком и с нужной подписью.
+chat_id: 4243
+variables:
+  order: "заказ №42"
+  prefix: "Эхо: "
+steps:
+  - id: send
+    type: send_message
+    description: Передаём тестовый идентификатор боту.
+    text: "/echo {{ order }}"
+  - id: reply
+    type: wait_call
+    method: sendMessage
+    save_as: echo
+  - id: check-order
+    type: assert
+    description: Ответ должен содержать идентификатор именно этого заказа.
+    assertion:
+      kind: text_contains
+      call_ref: echo
+      expected: "{{ order }}"
+  - id: check-label
+    type: assert
+    description: Проверяем подпись, которую пользователь видит перед номером заказа.
+    assertion:
+      kind: text_equals
+      call_ref: echo
+      expected: "{{ prefix }}{{ order }}"
