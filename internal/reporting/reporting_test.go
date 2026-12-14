@@ -13,7 +13,7 @@ import (
 )
 
 func TestLoadLegacyReport(t *testing.T) {
-	report, err := Load("../../reports/menu.json")
+	report, err := Load("testdata/legacy-menu.json")
 	if err != nil {
 		t.Fatal(err)
 	}

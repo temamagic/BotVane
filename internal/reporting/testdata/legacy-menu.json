@@ -1,0 +1,27 @@
+{
+  "name": "Demo menu",
+  "status": "passed",
+  "steps": [
+    {"id": "start", "type": "send_message", "status": "passed"},
+    {
+      "id": "menu",
+      "type": "wait_call",
+      "status": "passed",
+      "call": {
+        "seq": 1,
+        "at": "2026-01-01T00:00:00Z",
+        "method": "sendMessage",
+        "params": {"chat_id": "4242", "text": "Choose an option"},
+        "status": 200,
+        "response": {"ok": true, "result": {"message_id": 1, "text": "Choose an option"}}
+      }
+    },
+    {
+      "id": "label",
+      "type": "assert",
+      "status": "passed",
+      "expected": "Choose an option",
+      "actual": "Choose an option"
+    }
+  ]
+}
